@@ -250,6 +250,9 @@ jupyterhub:
     # condorTokenKid: POOL              # HTCondor token signing key id
     # xcacheLocation: T2_US_Nebraska    # XCache token (macaroon) location
     # servicexIssuer: cmsaf-jh.unl.edu  # ServiceX token issuer
+    # ServiceX (OAuth on, same IdP as the hub) to fetch each user's token
+    # from at spawn; the singleuser image writes it into ~/.servicex.
+    # servicexExchangeUrl: http://<release>-servicex-app:8000
     # externalDns: false                # add Dask hostnames for external-dns
     # JupyterHub user -> CMS store/user name for the cms-store-user mount.
     # Setting it replaces the hook's built-in map entirely.

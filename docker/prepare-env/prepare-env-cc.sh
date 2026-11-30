@@ -27,14 +27,26 @@ fi
 # ServiceX config
 ########################################
 
+# Per-user ServiceX token, provisioned by the hub's pre_spawn_hook
+# (jupyterhub.custom.servicexExchangeUrl) from the user's IdP token.
+SERVICEX_TOKEN_FILE="${SERVICEX_TOKEN_FILE:-/etc/cmsaf-secrets/servicex_token}"
+
 if [[ -n "${SERVICEX_HOST:-}" && -n "${SERVICEX_TYPE:-}" ]]; then
+    (
+    umask 077
     cat > "$HOME/.servicex" <<EOF
 api_endpoints:
   - name: ${SERVICEX_TYPE}
     endpoint: ${SERVICEX_HOST}
     type: ${SERVICEX_TYPE}
 EOF
-    echo "ServiceX config generated."
+    if [[ -s "$SERVICEX_TOKEN_FILE" ]]; then
+        printf '    token: %s\n' "$(cat "$SERVICEX_TOKEN_FILE")" >> "$HOME/.servicex"
+        echo "ServiceX config generated (with token)."
+    else
+        echo "ServiceX config generated (no token)."
+    fi
+    )
 fi
 
 #######################################
