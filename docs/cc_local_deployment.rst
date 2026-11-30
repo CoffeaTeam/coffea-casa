@@ -157,6 +157,18 @@ things worth knowing before you click "Start":
   also ``jupyterhub.custom`` keys; unset, they keep the UNL defaults. See the
   comments in ``values.yaml``.
 
+* **Per-user ServiceX tokens.** Set ``jupyterhub.custom.servicexExchangeUrl``
+  to a ServiceX instance (reachable from the hub, e.g.
+  ``http://<release>-servicex-app:8000``) that has ``app.auth: true`` with the
+  same OAuth provider as the hub (CMS IAM on coffea.casa), and
+  ``Authenticator.enable_auth_state: true`` on the hub. At each spawn the hub
+  exchanges the user's access token at ServiceX ``/bearer-token-exchange`` and
+  stores the result as ``servicex_token`` in the user's ``cmsaf-secrets``
+  secret; the image's ``prepare-env-cc.sh`` adds it to ``~/.servicex`` (with
+  ``SERVICEX_HOST``/``SERVICEX_TYPE``). Set ServiceX ``app.allowAllAfterAuth:
+  true``, otherwise new users stay pending and get no token. Failures are
+  logged as warnings by the hub and never block a spawn.
+
 5. Cleaning up
 ---------------
 
