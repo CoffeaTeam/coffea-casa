@@ -1,9 +1,11 @@
 import contextlib
+import json
 import os, socket
 
 from auth import generate_x509, generate_condor, generate_xcache, generate_servicex
 
 from kubernetes_asyncio import client
+from tornado.httpclient import AsyncHTTPClient
 
 
 def strtobool(value):
@@ -44,6 +46,12 @@ servicex_secret_name = 'servicex-token'
 servicex_user = '%s@%s' % (nb_user, uid_domain)
 servicex_issuer = get_config('custom.servicexIssuer', 'cmsaf-jh.unl.edu')
 servicex_user_name = nb_user
+# Base URL of a ServiceX instance with OAuth enabled against the same IdP as
+# the hub (e.g. CMS IAM), reachable from the hub, e.g.
+# http://<release>-servicex-app:8000. When set, each spawn exchanges the
+# user's IdP access token at <url>/bearer-token-exchange for their ServiceX
+# token and stores it as `servicex_token` in the user's secret. Unset = off.
+servicex_exchange_url = get_config('custom.servicexExchangeUrl', None)
 
 # Annotate the traefik service with each user's Dask hostnames for
 # external-dns.
@@ -53,6 +61,32 @@ condor_settings = strtobool(os.environ.get('CONDOR_ENABLED', 'True'))
 servicex_settings = strtobool(os.environ.get('SERVICEX_ENABLED', 'True'))
 
 set_config_if_not_none(c.KubeSpawner, 'gid', 'singleuser.gid')
+
+##############################################################################
+async def exchange_servicex_token(spawner, access_token):
+    '''Trade the user's IdP access token for their ServiceX token.
+
+    ServiceX looks the user up by the token's email (userinfo endpoint) and
+    creates the account on first use. Returns the token, or None on any
+    failure: ServiceX trouble must never block a spawn.
+    '''
+    url = '%s/bearer-token-exchange' % servicex_exchange_url.rstrip('/')
+    try:
+        response = await AsyncHTTPClient().fetch(
+            url,
+            headers={'Authorization': 'Bearer %s' % access_token},
+            request_timeout=15,
+        )
+        data = json.loads(response.body)
+    except Exception as e:
+        spawner.log.warning('ServiceX token exchange failed for %s: %s',
+                            spawner.user.name, e)
+        return None
+    if data.get('pending'):
+        spawner.log.warning('ServiceX account of %s is pending approval; '
+                            'no ServiceX token provisioned', spawner.user.name)
+        return None
+    return data.get('jwt')
 
 ##############################################################################
 def get_dask_params(username, base_domain):
@@ -150,6 +184,10 @@ async def pre_spawn_hook(spawner):
         access_token = auth_state.get('access_token', None)
         if access_token:
             secret.string_data['access_token'] = access_token
+            if servicex_exchange_url:
+                servicex_token = await exchange_servicex_token(spawner, access_token)
+                if servicex_token:
+                    secret.string_data['servicex_token'] = servicex_token
 
     try:
         # Create the secret...

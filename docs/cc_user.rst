@@ -365,12 +365,6 @@ DAS needs a VOMS proxy (``X509_USER_PROXY``, or the default ``/tmp/x509up_u<uid>
 
 ServiceX
 --------
-.. important::
-   This section applies only to the ATLAS Coffea-Casa instance.
-   
-.. important::
-   This section applies only to the ATLAS Coffea-Casa instance at UChicago. The instances at T2 Nebraska are capable of handling ServiceX requests through uproot, but the feature is still at an experimental stage. Ask an administrator for more information on accessing ServiceX on the T2 Nebraska instances.
-   
 When dealing with very large datasets it is often better to do initial data filtering and augmentation using `ServiceX <https://iris-hep.org/projects/servicex>`_.
 ServiceX transformations produce their output as an Awkward Array. The array can then be used in a regular Coffea processor. Here is a schema explaining the workflow:
 
@@ -378,6 +372,51 @@ ServiceX transformations produce their output as an Awkward Array. The array can
    :alt: ServiceX and Coffea-Casa workflow schema.
    :width: 65%
    :align: center
+
+ServiceX at coffea.casa (CMS)
+`````````````````````````````
+
+The CMS facility at `coffea.casa <https://coffea.casa>`_ runs its own ServiceX instance (uproot and uproot-raw transformers, CMS Rucio and XRootD input). It authenticates you with CMS IAM, the same account you use to log in to coffea.casa, so there is nothing to register.
+
+When your notebook server starts, the hub uses your CMS IAM login to get your personal ServiceX token and writes it, together with the endpoint, into ``~/.servicex``:
+
+.. code-block:: yaml
+
+    api_endpoints:
+      - name: uproot
+        endpoint: http://cmsaf-servicex-servicex-app:8000
+        type: uproot
+        token: <your ServiceX token>
+
+The ServiceX client reads this file automatically, so selecting the endpoint by name is enough:
+
+.. code-block:: python
+
+    from servicex import deliver, dataset, query
+
+    spec = {"Sample": [{
+        "Name": "muons",
+        "Dataset": dataset.Rucio("cms:/DoubleMuon/Run2018A-02Apr2020-v1/NANOAOD"),
+        "Query": query.UprootRaw([{"treename": "Events", "filter_name": ["nMuon", "Muon_pt"]}]),
+        "NFiles": 1,
+    }]}
+    files = deliver(spec, servicex_name="uproot")
+
+.. note::
+   The token is provisioned only by notebook images that support it (the
+   ``[Experimental]`` profiles from release 2026.11.30 on; other profiles will
+   follow). Check with ``grep -c token ~/.servicex``: ``1`` means you are set.
+   If you get ``401`` errors, or the token line is missing, restart your server
+   from *File → Hub Control Panel*. If it is still missing, log in to the
+   `ServiceX dashboard <https://cmsaf-servicex.servicex.cmsaf-prod.flatiron.hollandhpc.org>`_
+   with CMS IAM and download ``servicex.yaml`` from your profile page into your
+   working directory.
+
+ServiceX at UChicago (ATLAS)
+````````````````````````````
+
+.. important::
+   This subsection applies only to the ATLAS Coffea-Casa instance at UChicago.
 
 There are two different UC AF-deployed ServiceX instances. The only difference between them is the type of input data they are capable of processing.
 `Uproot <https://uproot-atlas.servicex.af.uchicago.edu/>`_ processes any kind of "flat" ROOT files, while `xAOD <https://xaod.servicex.af.uchicago.edu/>`_ processes only Rucio registered xAOD files.
