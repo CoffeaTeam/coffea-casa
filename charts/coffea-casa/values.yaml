@@ -254,6 +254,10 @@ jupyterhub:
     # from at spawn; the singleuser image writes it into ~/.servicex.
     # servicexExchangeUrl: http://<release>-servicex-app:8000
     # externalDns: false                # add Dask hostnames for external-dns
+    # WIP (#224): per-user HTCondor identity <escaped user>@<condorUserDomain>
+    # instead of <nbUser>@<uidDomain> for everyone. Must differ from
+    # uidDomain; the schedd needs USER_IS_THE_NEW_OWNER = true.
+    # condorUserDomain: users.coffea.casa
     # JupyterHub user -> CMS store/user name for the cms-store-user mount.
     # Setting it replaces the hook's built-in map entirely.
     # cmsUserMap:
