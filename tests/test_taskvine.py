@@ -11,8 +11,8 @@ from coffea_casa.taskvine import (
     DEFAULT_MAX_RUNTIME,
     VINE_CONTAINER_PORT,
     CoffeaCasaVineWorkers,
-    _check_port_free,
     _remove_jobs,
+    vine_manager,
 )
 
 IMAGE = "hub.opensciencegrid.org/coffea-casa/cc-analysis-alma9:test"
@@ -198,9 +198,13 @@ def test_fetch_worker_logs_selects_vine_logs(env):
     assert files == [env.logs / "vine-worker-1.0.err"]
 
 
-def test_port_in_use_explains_the_dask_conflict():
+def test_manager_port_in_use_explains_the_dask_conflict():
     with socket.socket() as s:
         s.bind(("0.0.0.0", 0))
         s.listen()
-        with pytest.raises(RuntimeError, match="Dask cluster"):
-            _check_port_free(s.getsockname()[1])
+        vine = MagicMock()
+        with patch.dict("sys.modules", {"ndcctools": MagicMock(taskvine=vine),
+                                        "ndcctools.taskvine": vine}), \
+             pytest.raises(RuntimeError, match="Dask sidebar"):
+            vine_manager(port=s.getsockname()[1])
+        vine.Manager.assert_not_called()

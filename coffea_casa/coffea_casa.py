@@ -166,6 +166,27 @@ def _job_user_directives():
     }
 
 
+def check_port_free(port):
+    """Raise a RuntimeError that says what to do if `port` is taken here.
+
+    HTCondor workers reach the notebook only through the port its per-user
+    route forwards (8786), so a scheduler or TaskVine manager can't move to
+    another port the way the dashboard does.
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            raise RuntimeError(
+                f"Port {port} is already in use. HTCondor workers can only reach "
+                f"this notebook on port {port}, so only one Dask cluster or "
+                "TaskVine manager can run here at a time. Close the one using it "
+                "first: the cluster in the Dask sidebar (started automatically "
+                "when JupyterLab opens), another CoffeaCasaCluster, or a TaskVine "
+                "manager.") from None
+
+
 class CoffeaCasaJob(HTCondorJob):
     submit_command = "condor_submit -spool"
     config_name = "coffea-casa"
@@ -240,7 +261,9 @@ class CoffeaCasaCluster(HTCondorCluster):
         nanny_port : int, default 8001
             Nanny port
         check_ports : bool, default False
-            Check if ports are available before starting
+            Also check that the dashboard and nanny ports are free before
+            starting. The scheduler port is always checked: workers can't
+            reach a scheduler on any other port.
         **job_kwargs
             Additional job configuration. ``n_workers`` defaults to 0
             (no jobs submitted at construction; call ``.scale()``), but an
@@ -286,7 +309,10 @@ class CoffeaCasaCluster(HTCondorCluster):
         )
         dask.config.set({"distributed.comm.require-encryption": will_use_tls})
 
-        # FIX 4: Optional port conflict check (disabled by default)
+        # FIX 4: Port conflict checks. Without this, a taken scheduler port
+        # surfaces as "cannot get address of non-running Server".
+        if scheduler_port:
+            check_port_free(scheduler_port)
         if check_ports:
             for port in (scheduler_port, dashboard_port, nanny_port):
                 if port:
