@@ -12,6 +12,8 @@ workers: the bearer token is sent encrypted, site job settings from dask
 config (``jobqueue.coffea-casa.job-extra-directives``, e.g. the accounting
 group) apply, and the notebook's environment is *not* copied into the job.
 """
+import atexit
+import functools
 import re
 import socket
 import subprocess
@@ -40,6 +42,11 @@ DEFAULT_MANAGER_PORT = DEFAULT_SCHEDULER_PORT
 # Port vine_worker listens on inside its container for worker-to-worker
 # transfers; HTCondor forwards it (container service "vine").
 VINE_CONTAINER_PORT = 9123
+# Hard limit on how long a worker job runs. vine_worker's own timeouts are not
+# enough: once the manager is gone, the per-user Traefik route still accepts
+# its TCP connections (only the TLS handshake fails), which vine_worker counts
+# as reaching a manager, so it retries forever.
+DEFAULT_MAX_RUNTIME = 24 * 3600
 
 
 def _check_port_free(port):
@@ -78,7 +85,8 @@ def _submit_value(value):
 
 def vine_job_directives(manager_address, *, cores, memory_mb, disk_mb,
                         worker_image, idle_timeout, cluster_id, log_directory,
-                        input_files=(), use_proxy=False, worker_env=None):
+                        input_files=(), use_proxy=False, worker_env=None,
+                        max_runtime=DEFAULT_MAX_RUNTIME):
     """HTCondor submit directives for TaskVine workers (without site overrides)"""
     files = ", ".join(str(f) for f in input_files)
     log_directory = Path(log_directory)
@@ -111,6 +119,9 @@ def vine_job_directives(manager_address, *, cores, memory_mb, disk_mb,
         "+AccountingGroup": '"cms.other.coffea.$ENV(HOSTNAME)"',
         "+CoffeaCasaClusterId": f'"{cluster_id}"',
     }
+    if max_runtime:
+        directives["periodic_remove"] = (
+            f"(JobStatus == 2) && (time() - EnteredCurrentStatus > {int(max_runtime)})")
     if files:
         directives["transfer_input_files"] = files
         directives["encrypt_input_files"] = files
@@ -118,6 +129,19 @@ def vine_job_directives(manager_address, *, cores, memory_mb, disk_mb,
         # Outer quotes select HTCondor's space-separated environment syntax
         directives["environment"] = '"' + quote_environment(worker_env) + '"'
     return directives
+
+
+def _remove_jobs(cluster_id):
+    """condor_rm the worker jobs tagged `cluster_id`"""
+    try:
+        result = subprocess.run(
+            ["condor_rm", "-constraint", f'CoffeaCasaClusterId == "{cluster_id}"'],
+            capture_output=True, text=True)
+    except OSError as e:  # e.g. no condor_rm here
+        print(f"condor_rm failed: {e}")
+        return
+    if result.returncode != 0 and "no jobs" not in (result.stderr + result.stdout).lower():
+        print(f"condor_rm failed: {result.stderr.strip()}")
 
 
 class CoffeaCasaVineWorkers:
@@ -136,6 +160,10 @@ class CoffeaCasaVineWorkers:
         Worker image; defaults to ``jobqueue.coffea-casa.worker-image``.
     idle_timeout : int, default 900
         Seconds a worker waits without work before it exits.
+    max_runtime : int or None, default 86400
+        Seconds a worker job may run before HTCondor removes it, whatever it
+        is doing. This catches workers left behind when the manager is gone
+        without :meth:`close`. ``None`` or ``0`` sets no limit.
     log_directory : str or Path, optional
         Where :meth:`fetch_worker_logs` puts worker stdout/stderr.
 
@@ -151,7 +179,8 @@ class CoffeaCasaVineWorkers:
     """
 
     def __init__(self, manager, *, cores=1, memory_mb=4000, disk_mb=8000,
-                 worker_image=None, idle_timeout=900, log_directory=None):
+                 worker_image=None, idle_timeout=900, log_directory=None,
+                 max_runtime=DEFAULT_MAX_RUNTIME):
         if not getattr(manager, "using_ssl", False):
             raise ValueError(
                 "The TaskVine manager must use TLS (ssl=True): coffea-casa "
@@ -176,6 +205,7 @@ class CoffeaCasaVineWorkers:
             input_files=input_files,
             use_proxy=x509_user_proxy_path() is not None,
             worker_env=worker_passthrough_env(),
+            max_runtime=max_runtime,
         )
         # Site settings (accounting group, ...) apply as for Dask workers,
         # but can't turn token encryption off.
@@ -183,6 +213,9 @@ class CoffeaCasaVineWorkers:
             dask.config.get(f"jobqueue.{CONFIG_NAME}.job-extra-directives", {}) or {})
         self.directives = _keep_files_encrypted(directives, input_files)
         self.job_ids = []
+        # Removes the workers when this Python process exits (e.g. a kernel
+        # restart) if close() was not called; registered on first submit.
+        self._remove_at_exit = None
 
     def submit_description(self, n):
         """The HTCondor submit description for `n` workers"""
@@ -204,15 +237,17 @@ class CoffeaCasaVineWorkers:
         match = re.search(r"submitted to cluster (\d+)", result.stdout)
         if match:
             self.job_ids.append(int(match.group(1)))
+        if self._remove_at_exit is None:
+            self._remove_at_exit = functools.partial(_remove_jobs, self.cluster_id)
+            atexit.register(self._remove_at_exit)
         return int(match.group(1)) if match else None
 
     def close(self):
         """Remove this object's workers from HTCondor"""
-        result = subprocess.run(
-            ["condor_rm", "-constraint", f'CoffeaCasaClusterId == "{self.cluster_id}"'],
-            capture_output=True, text=True)
-        if result.returncode != 0 and "no jobs" not in (result.stderr + result.stdout).lower():
-            print(f"condor_rm failed: {result.stderr.strip()}")
+        if self._remove_at_exit is not None:
+            atexit.unregister(self._remove_at_exit)
+            self._remove_at_exit = None
+        _remove_jobs(self.cluster_id)
 
     def fetch_worker_logs(self):
         """Copy stdout/stderr of finished workers back from HTCondor.

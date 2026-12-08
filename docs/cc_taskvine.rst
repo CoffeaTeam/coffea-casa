@@ -65,6 +65,12 @@ Things to know
   VineReduce's ``get_environment()`` and pass it to ``TaskVineDistributor(environment=...)``.
 - **Idle workers** exit after ``idle_timeout`` seconds without work
   (default 900); ``workers.close()`` removes them right away.
+- **Leftover workers.** Submitted workers are also removed when the notebook's
+  Python process exits, for example on a kernel restart. As a backstop,
+  HTCondor removes any worker that has been running for ``max_runtime``
+  seconds (default 86400, one day; ``None`` for no limit). A worker whose
+  manager has gone away does not always notice, because your notebook's route
+  still accepts its connections.
 
 Checking that it works
 ----------------------

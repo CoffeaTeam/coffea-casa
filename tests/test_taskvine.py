@@ -8,9 +8,11 @@ import pytest
 
 import coffea_casa.config  # noqa: F401 - registers jobqueue.coffea-casa defaults
 from coffea_casa.taskvine import (
+    DEFAULT_MAX_RUNTIME,
     VINE_CONTAINER_PORT,
     CoffeaCasaVineWorkers,
     _check_port_free,
+    _remove_jobs,
 )
 
 IMAGE = "hub.opensciencegrid.org/coffea-casa/cc-analysis-alma9:test"
@@ -30,8 +32,9 @@ def env(monkeypatch, tmp_path):
     token = tmp_path / "access_token"
     token.write_text("t")
     with patch("coffea_casa.taskvine.bearer_token_path", return_value=str(token)), \
-         patch("coffea_casa.taskvine.x509_user_proxy_path", return_value=None):
-        yield SimpleNamespace(token=token, logs=tmp_path / "logs")
+         patch("coffea_casa.taskvine.x509_user_proxy_path", return_value=None), \
+         patch("coffea_casa.taskvine.atexit") as at_exit:
+        yield SimpleNamespace(token=token, logs=tmp_path / "logs", atexit=at_exit)
 
 
 def _workers(env, config=None, **kwargs):
@@ -119,6 +122,59 @@ def test_submit_failure_raises(env):
                return_value=MagicMock(returncode=1, stdout="", stderr="no schedd")):
         with pytest.raises(RuntimeError, match="no schedd"):
             w.submit(1)
+
+
+def test_workers_are_removed_after_max_runtime(env):
+    # vine_worker keeps retrying through the Traefik route after the manager
+    # is gone, so HTCondor has to stop it.
+    d = _workers(env).directives
+    assert d["periodic_remove"] == (
+        f"(JobStatus == 2) && (time() - EnteredCurrentStatus > {DEFAULT_MAX_RUNTIME})")
+    assert "> 3600)" in _workers(env, max_runtime=3600).directives["periodic_remove"]
+
+
+def test_max_runtime_none_sets_no_limit(env):
+    assert "periodic_remove" not in _workers(env, max_runtime=None).directives
+
+
+def _submitted(env):
+    w = _workers(env)
+    with patch("coffea_casa.taskvine.subprocess.run",
+               return_value=MagicMock(returncode=0, stdout="1 job(s) submitted to cluster 7.\n",
+                                      stderr="")):
+        w.submit(1)
+        w.submit(1)
+    return w
+
+
+def test_submitted_workers_are_removed_when_python_exits(env):
+    w = _submitted(env)
+    env.atexit.register.assert_called_once()
+    func = env.atexit.register.call_args[0][0]
+    with patch("coffea_casa.taskvine.subprocess.run",
+               return_value=MagicMock(returncode=0, stdout="", stderr="")) as run:
+        func()
+    assert run.call_args[0][0][-1] == f'CoffeaCasaClusterId == "{w.cluster_id}"'
+
+
+def test_close_cancels_removal_at_exit(env):
+    w = _submitted(env)
+    func = env.atexit.register.call_args[0][0]
+    with patch("coffea_casa.taskvine.subprocess.run",
+               return_value=MagicMock(returncode=0, stdout="", stderr="")):
+        w.close()
+    env.atexit.unregister.assert_called_once_with(func)
+
+
+def test_nothing_is_removed_at_exit_without_submit(env):
+    _workers(env)
+    env.atexit.register.assert_not_called()
+
+
+def test_remove_jobs_without_condor_rm_does_not_raise(capsys):
+    with patch("coffea_casa.taskvine.subprocess.run", side_effect=FileNotFoundError("condor_rm")):
+        _remove_jobs("abc")
+    assert "condor_rm failed" in capsys.readouterr().out
 
 
 def test_close_removes_only_this_objects_jobs(env):
