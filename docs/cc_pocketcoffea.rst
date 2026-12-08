@@ -5,6 +5,14 @@ Running PocketCoffea
 
 PocketCoffea needs coffea 0.7 and awkward 1, while the coffea-casa images ship current coffea. You therefore install PocketCoffea in a conda environment of your own, and coffea-casa ships that environment to the workers (see :doc:`cc_packages`). This works from any coffea-casa image flavour.
 
+PocketCoffea also reads CMS correction files from CVMFS when it starts, so it needs ``/cvmfs/cms-griddata.cern.ch``. Check that your facility mounts it:
+
+.. code-block:: bash
+
+    ls /cvmfs/cms-griddata.cern.ch/cat/metadata
+
+If this fails, every ``pocket-coffea`` command fails too (see Troubleshooting).
+
 1. Create a PocketCoffea environment
 ------------------------------------
 Run this once in a terminal. Creating the environment takes a few minutes:
@@ -37,7 +45,9 @@ See :doc:`cc_user` for how data access works at each coffea-casa instance.
 
 3. Run the analysis
 -------------------
-From your analysis directory:
+First shut down the cluster in the Dask sidebar: click **Shutdown** next to "Coffea Casa Adaptive Cluster". JupyterLab starts that cluster when it opens, and only one cluster can use the port the workers connect to.
+
+Then, from your analysis directory:
 
 .. code-block:: bash
 
@@ -56,7 +66,7 @@ The ``dask@casa`` executor understands these run options, set in a file passed w
     Scale the number of workers with the amount of work, between 1 and ``scaleout``.
 
 ``cores-per-worker`` / ``mem-per-worker`` (default 1 / ``"4GB"``)
-    Resources of each worker.
+    Resources of each worker. Smaller workers start sooner when the facility is busy.
 
 ``scheduler-address`` (default none)
     Use an already running Dask cluster instead of starting one. You can also set ``DASK_SCHEDULER_ADDRESS``. That cluster's workers must have PocketCoffea, for example a :class:`CoffeaCasaCluster` created from a notebook running in your PocketCoffea environment. Clusters started from the Dask sidebar use the image's environment and won't work.
@@ -88,6 +98,26 @@ Troubleshooting
     condor_tail -stderr -maxbytes 10000000 <ClusterId>.0
 
 After workers have finished, ``condor_transfer_data <ClusterId>`` copies their logs into ``~/dask-worker-logs/``. Logs of workers removed when the cluster closes are lost, so collect them while the run is still going.
+
+**Workers stay idle and the progress bar doesn't move.** First check whether the worker jobs have started:
+
+.. code-block:: bash
+
+    condor_q -constraint 'CoffeaCasaClusterId =!= undefined && JobStatus != 4' -af ClusterId JobStatus
+
+``JobStatus`` 1 means the job is still waiting for a machine. To see why:
+
+.. code-block:: bash
+
+    condor_q -better-analyze <ClusterId>.0
+
+When the facility is busy, the free machines may have less memory left than each worker asks for. Ask for less, for example ``mem-per-worker: "3GB"`` in your ``--custom-run-options`` file. Otherwise wait for machines to free up.
+
+``Port 8786 is already in use`` (older coffea-casa: ``cannot get address of non-running Server``)
+    Another Dask cluster is running in your session, usually the one in the Dask sidebar. Shut it down (step 3) and run again.
+
+``FileNotFoundError: ... '/cvmfs/cms-griddata.cern.ch/cat/metadata'``
+    Your facility doesn't mount the CVMFS repository PocketCoffea needs. Ask the facility admins about mounting ``cms-griddata.cern.ch``.
 
 ``Files managed by conda were found to have been deleted/overwritten``
     pip replaced a package that conda installed, and the environment can't be packed. Install that package's required version with conda, e.g. ``mamba install -p ~/.conda/envs/pocketcoffea "setuptools<71"``, or recreate the environment as in step 1.

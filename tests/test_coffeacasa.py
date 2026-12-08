@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 import pytest
 import warnings
@@ -29,6 +30,8 @@ except ImportError:
 
 from distributed.security import Security
 
+from coffea_casa.coffea_casa import check_port_free  # the real one, before fixtures patch it
+
 
 @pytest.fixture(autouse=True)
 def suppress_unraisable_warnings():
@@ -43,6 +46,13 @@ def no_env_shipping():
     """Don't pack the test runner's conda env (see tests/test_env_pack.py)"""
     with patch("coffea_casa.coffea_casa.prepare_shipped_env", return_value=None):
         yield
+
+
+@pytest.fixture(autouse=True)
+def scheduler_port_free():
+    """Don't depend on 8786 being free on the test machine"""
+    with patch("coffea_casa.coffea_casa.check_port_free") as check:
+        yield check
 
 
 @pytest.fixture
@@ -313,6 +323,26 @@ def test_worker_tls_config_patched_when_null(mock_environment, dummy_certs):
         worker_key = dask.config.get("distributed.comm.tls.worker.key")
         assert worker_cert is not None, "worker.cert should be patched"
         assert worker_key is not None, "worker.key should be patched"
+
+
+def test_scheduler_port_is_always_checked(mock_environment, scheduler_port_free):
+    """Workers can only reach 8786, so a taken port must fail clearly"""
+    with patch("coffea_casa.coffea_casa.security_obj") as mock_sec_obj, \
+         patch("coffea_casa.coffea_casa.HTCondorCluster.__init__", return_value=None):
+        mock_sec_obj.return_value = MagicMock(spec=Security)
+        mock_sec_obj.return_value.get_connection_args.return_value = {"require_encryption": False}
+        CoffeaCasaCluster(worker_image="dummy", scheduler_port=9999)
+    scheduler_port_free.assert_called_once_with(9999)
+
+
+def test_taken_scheduler_port_names_the_sidebar_cluster():
+    """The real check, against a port that is in use"""
+    with socket.socket() as s:
+        s.bind(("0.0.0.0", 0))
+        s.listen()
+        port = s.getsockname()[1]
+        with pytest.raises(RuntimeError, match=f"Port {port} is already in use.*Dask sidebar"):
+            check_port_free(port)
 
 
 def test_port_conflict_check_disabled_by_default(mock_environment):

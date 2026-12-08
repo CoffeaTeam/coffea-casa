@@ -15,7 +15,6 @@ group) apply, and the notebook's environment is *not* copied into the job.
 import atexit
 import functools
 import re
-import socket
 import subprocess
 import tempfile
 import uuid
@@ -29,6 +28,7 @@ from .coffea_casa import (
     DEFAULT_SCHEDULER_PORT,
     _keep_files_encrypted,
     bearer_token_path,
+    check_port_free,
     external_host,
     fetch_spooled_logs,
     worker_passthrough_env,
@@ -49,19 +49,6 @@ VINE_CONTAINER_PORT = 9123
 DEFAULT_MAX_RUNTIME = 24 * 3600
 
 
-def _check_port_free(port):
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("0.0.0.0", port))
-        except OSError:
-            raise RuntimeError(
-                f"Port {port} is already in use. HTCondor workers can only reach "
-                f"this notebook on port {port}, which a Dask cluster "
-                "(CoffeaCasaCluster, or one started from the Dask sidebar) may be "
-                "using: close it first.") from None
-
-
 def vine_manager(port=DEFAULT_MANAGER_PORT, name=None, **kwargs):
     """Create a TaskVine manager that coffea-casa's HTCondor workers can reach.
 
@@ -73,7 +60,7 @@ def vine_manager(port=DEFAULT_MANAGER_PORT, name=None, **kwargs):
     """
     import ndcctools.taskvine as vine
 
-    _check_port_free(port)
+    check_port_free(port)
     return vine.Manager(port=port, name=name, ssl=True, **kwargs)
 
 
