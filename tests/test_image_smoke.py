@@ -166,6 +166,18 @@ def test_activity_extension_enabled():
     assert re.search(r"coffea_casa_activity\s+OK", listing), listing
 
 
+@pytest.mark.parametrize("extension", ["jupyter_mcp_server", "jupyter_mcp_tools",
+                                       "jupyter_server_ydoc"])
+def test_mcp_extensions_enabled(extension):
+    # /mcp endpoint for AI agents, and the RTC backend it needs
+    import re
+    out = subprocess.run([sys.executable, "-m", "jupyter_server", "extension", "list"],
+                         capture_output=True, text=True, timeout=120)
+    listing = re.sub(r"\x1b\[[0-9;]*m", "", out.stdout + out.stderr)  # colours
+    assert re.search(rf"{extension}\s+enabled", listing), listing
+    assert re.search(rf"{extension}\s+OK", listing), listing
+
+
 def test_activity_extension_detects_running_terminal_command():
     import types
     import coffea_casa_activity
