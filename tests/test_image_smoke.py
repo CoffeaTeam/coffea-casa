@@ -166,16 +166,34 @@ def test_activity_extension_enabled():
     assert re.search(r"coffea_casa_activity\s+OK", listing), listing
 
 
+def _server_extension_listing():
+    """`jupyter server extension list` output without colour codes."""
+    import re
+    out = subprocess.run([sys.executable, "-m", "jupyter_server", "extension", "list"],
+                         capture_output=True, text=True, timeout=120)
+    return re.sub(r"\x1b\[[0-9;]*m", "", out.stdout + out.stderr)
+
+
+def test_server_extensions_all_load():
+    # An enabled extension that fails validation (e.g. a dependency upgraded
+    # under it by a later pip install) is only logged by Jupyter Server, so the
+    # image would ship with that feature silently broken.
+    listing = _server_extension_listing()
+    failed = [line.strip() for line in listing.splitlines()
+              if line.strip().startswith("X ")]
+    assert not failed, "\n".join(failed) + "\n\n" + listing
+
+
 @pytest.mark.parametrize("extension", ["jupyter_mcp_server", "jupyter_mcp_tools",
                                        "jupyter_server_ydoc"])
 def test_mcp_extensions_enabled(extension):
     # /mcp endpoint for AI agents, and the RTC backend it needs
     import re
-    out = subprocess.run([sys.executable, "-m", "jupyter_server", "extension", "list"],
-                         capture_output=True, text=True, timeout=120)
-    listing = re.sub(r"\x1b\[[0-9;]*m", "", out.stdout + out.stderr)  # colours
-    assert re.search(rf"{extension}\s+enabled", listing), listing
-    assert re.search(rf"{extension}\s+OK", listing), listing
+    listing = _server_extension_listing()
+    name = re.escape(extension)
+    assert re.search(rf"^\s*{name}\s+enabled", listing, re.M), listing
+    # "<name> [<version>] OK"
+    assert re.search(rf"^\s*{name}\s+(\S+\s+)?OK\s*$", listing, re.M), listing
 
 
 def test_activity_extension_detects_running_terminal_command():
