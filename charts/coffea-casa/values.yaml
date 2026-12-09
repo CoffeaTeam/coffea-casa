@@ -254,6 +254,12 @@ jupyterhub:
     # from at spawn; the singleuser image writes it into ~/.servicex.
     # servicexExchangeUrl: http://<release>-servicex-app:8000
     # externalDns: false                # add Dask hostnames for external-dns
+    # Hub-signed credentials in each user's secret expire, and the hub
+    # re-mints them for every running server (removed when it stops):
+    # tokenLifetimeSeconds: 86400         # HTCondor + legacy ServiceX token; 0 = never expire
+    # xcacheTokenLifetimeSeconds: 604800  # XCache macaroon
+    # tokenRefreshSeconds: 3600           # refresh period (at most lifetime / 2)
+    # condorTokenScope: "condor:/READ condor:/WRITE"  # "" = all rights of the identity
     # JupyterHub user -> CMS store/user name for the cms-store-user mount.
     # Setting it replaces the hook's built-in map entirely.
     # cmsUserMap:

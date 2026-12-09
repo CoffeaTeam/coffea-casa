@@ -1,5 +1,7 @@
+import asyncio
 import contextlib
 import json
+import logging
 import os, socket
 
 from auth import generate_x509, generate_condor, generate_xcache, generate_servicex
@@ -53,6 +55,28 @@ servicex_user_name = nb_user
 # token and stores it as `servicex_token` in the user's secret. Unset = off.
 servicex_exchange_url = get_config('custom.servicexExchangeUrl', None)
 
+# Hub-minted credentials in each user's secret (condor_token, xcache_token,
+# .servicex) expire, and the hub re-mints them for every running server, so a
+# token copied out of a server stops working within `tokenLifetimeSeconds`.
+#   tokenLifetimeSeconds        HTCondor IDTOKEN and legacy ServiceX token
+#                               lifetime; 0 = never expire (old behaviour)
+#   xcacheTokenLifetimeSeconds  XCache macaroon lifetime (was 52 weeks)
+#   tokenRefreshSeconds         how often running servers get fresh tokens
+#   condorTokenScope            authorizations of the HTCondor token; "" = all
+#                               of its identity's (old behaviour)
+token_lifetime = int(get_config('custom.tokenLifetimeSeconds', 24 * 3600))
+xcache_token_lifetime = int(get_config('custom.xcacheTokenLifetimeSeconds', 7 * 24 * 3600)) or 52 * 7 * 24 * 3600
+token_refresh_period = int(get_config('custom.tokenRefreshSeconds', 3600))
+if token_lifetime and token_refresh_period * 2 > token_lifetime:
+    # A server must get a new token well before the old one expires.
+    token_refresh_period = max(60, token_lifetime // 4)
+condor_token_scope = get_config('custom.condorTokenScope', 'condor:/READ condor:/WRITE')
+
+# Marks the secret of a running server: the refresher only updates these, and
+# post_stop_hook removes the mark together with the tokens.
+REFRESH_LABEL = 'coffea-casa.io/refresh-tokens'
+HUB_MINTED_KEYS = ('condor_token', 'xcache_token', '.servicex')
+
 # Annotate the traefik service with each user's Dask hostnames for
 # external-dns.
 external_dns = bool(get_config('custom.externalDns', False))
@@ -61,6 +85,81 @@ condor_settings = strtobool(os.environ.get('CONDOR_ENABLED', 'True'))
 servicex_settings = strtobool(os.environ.get('SERVICEX_ENABLED', 'True'))
 
 set_config_if_not_none(c.KubeSpawner, 'gid', 'singleuser.gid')
+
+##############################################################################
+async def hub_minted_tokens(api):
+    '''Fresh hub-signed credentials for a user secret (all users share the
+    nbUser identity, so they do not depend on the user).'''
+    tokens = {'xcache_token': await generate_xcache(
+        api, K8S_NAMESPACE, xcache_secret_name, xcache_location_name,
+        xcache_user_name, lifetime=xcache_token_lifetime)}
+    if condor_settings is True:
+        tokens['condor_token'] = await generate_condor(
+            api, K8S_NAMESPACE, condor_secret_name, issuer, condor_user, kid,
+            lifetime=token_lifetime, scope=condor_token_scope)
+    if servicex_settings is True:
+        tokens['.servicex'] = await generate_servicex(
+            api, K8S_NAMESPACE, servicex_secret_name, servicex_issuer,
+            servicex_user, lifetime=token_lifetime)
+    return tokens
+
+
+async def refresh_running_tokens(log=None):
+    '''Re-mint the hub-signed tokens in the secret of every running server.
+    The secret volume (and the cmsaf-secrets-chown sidecar copy) picks up
+    the change without a restart. Returns the number of secrets updated.'''
+    log = log or logging.getLogger('JupyterHub')
+    # Own client, closed after each round (a bare CoreV1Api() leaks its
+    # HTTP session every time).
+    async with client.ApiClient() as api_client:
+        api = client.CoreV1Api(api_client)
+        secrets = await api.list_namespaced_secret(
+            K8S_NAMESPACE, label_selector='%s=true' % REFRESH_LABEL)
+        if not secrets.items:
+            return 0
+        tokens = await hub_minted_tokens(api)
+        updated = 0
+        for item in secrets.items:
+            try:
+                await api.patch_namespaced_secret(
+                    item.metadata.name, K8S_NAMESPACE, {'stringData': tokens})
+                updated += 1
+            except client.exceptions.ApiException as e:
+                log.warning('Could not refresh tokens in secret %s: %s', item.metadata.name, e)
+        return updated
+
+
+async def _token_refresh_loop():
+    log = logging.getLogger('JupyterHub')
+    while True:
+        await asyncio.sleep(token_refresh_period)
+        try:
+            n = await refresh_running_tokens(log)
+            log.info('Refreshed hub-minted tokens in %d user secret(s)', n)
+        except Exception:
+            # Keep going: the next round may succeed, and tokens stay valid
+            # for token_lifetime meanwhile.
+            log.exception('Refreshing hub-minted tokens failed')
+
+
+_token_refresher = None
+
+def ensure_token_refresher():
+    '''Start the refresh loop once, on the hub's event loop. Called when this
+    file is loaded (inside JupyterHub's async initialize) and again on every
+    spawn, in case it could not be started then.'''
+    global _token_refresher
+    if not token_lifetime:
+        return  # tokens never expire: nothing to refresh
+    if _token_refresher is not None and not _token_refresher.done():
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _token_refresher = loop.create_task(_token_refresh_loop())
+
+ensure_token_refresher()
 
 ##############################################################################
 async def exchange_servicex_token(spawner, access_token):
@@ -142,6 +241,7 @@ def user_to_cmsuser(user):
 
 async def pre_spawn_hook(spawner):
 
+    ensure_token_refresher()
     api = client.CoreV1Api()
     euser = escape_username(spawner.user.name)
 
@@ -156,26 +256,22 @@ async def pre_spawn_hook(spawner):
     secret_name = username_to_secretname(spawner.user.name)
     secret = client.V1Secret(
         metadata=client.V1ObjectMeta(
-            name=secret_name
+            name=secret_name,
+            # running server: refresh its tokens (removed by post_stop_hook)
+            labels={REFRESH_LABEL: 'true'},
         ),
         string_data = {}
     )
 
     ca_key_bytes, ca_cert_bytes, server_bytes, user_bytes = generate_x509()
-    xcache_token = await generate_xcache(api, K8S_NAMESPACE, xcache_secret_name, xcache_location_name, xcache_user_name)
 
-    # Required fields
-    secret.string_data['xcache_token'] = xcache_token
+    # Hub-signed tokens (xcache_token always; condor_token / .servicex if enabled)
+    secret.string_data.update(await hub_minted_tokens(api))
     secret.string_data['ca.key'] = ca_key_bytes.decode('utf-8')
     secret.string_data['ca.pem'] = ca_cert_bytes.decode('utf-8')
     secret.string_data['hostcert.pem'] = server_bytes.decode('utf-8')
     secret.string_data['usercert.pem'] = user_bytes.decode('utf-8')
 
-    # Optional fields
-    if condor_settings is True:
-        secret.string_data['condor_token'] = await generate_condor(api, K8S_NAMESPACE, condor_secret_name, issuer, condor_user, kid)
-    if servicex_settings is True:
-        secret.string_data['.servicex'] = await generate_servicex(api, K8S_NAMESPACE, servicex_secret_name, servicex_issuer, servicex_user)
 
     # Set access token (if available)
     auth_state = await spawner.user.get_auth_state()
@@ -351,6 +447,13 @@ async def post_stop_hook(spawner):
             'traefik.containo.us', 'v1alpha1',
             K8S_NAMESPACE, 'ingressroutetcps', dask_params['name']
         )
+
+    # Stopped server: no more refreshes, and drop the hub-signed tokens.
+    with contextlib.suppress(client.exceptions.ApiException):
+        await api.patch_namespaced_secret(secret_name, K8S_NAMESPACE, {
+            'metadata': {'labels': {REFRESH_LABEL: None}},
+            'data': {key: None for key in HUB_MINTED_KEYS},
+        })
 
 c.KubeSpawner.pre_spawn_hook = pre_spawn_hook
 c.KubeSpawner.modify_pod_hook = modify_pod_hook

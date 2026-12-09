@@ -137,6 +137,12 @@ jupyterhub:
         https:
       loadBalancerIP: 129.93.183.34
 
+  custom:
+    # This deployment copies condor_token into ~/.condor/tokens.d at start and
+    # has no cmsaf-secrets-chown sidecar, so hub-refreshed tokens never reach a
+    # running server: keep hub-minted tokens non-expiring here. Add the sidecar
+    # and symlink tokens.d/condor_token to it (as cmsaf-prod) before removing.
+    tokenLifetimeSeconds: 0
   singleuser:
     networkPolicy:
       enabled: false

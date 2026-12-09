@@ -20,9 +20,16 @@ htcondor:
     COFFEA_CASA_CHART_CI: "True"
 jupyterhub:
   hub:
+    # Hub-minted HTCondor token: the workflow creates a dummy condor-token
+    # secret (the pool password it is signed with).
+    extraEnv:
+      CONDOR_ENABLED: 'True'
     services:
       ci:
         admin: true
+  # Short-lived hub-minted tokens, so the spawn test sees one refresh (every 60 s).
+  custom:
+    tokenLifetimeSeconds: 120
   singleuser:
     profileList:
       - display_name: "CI test image"
