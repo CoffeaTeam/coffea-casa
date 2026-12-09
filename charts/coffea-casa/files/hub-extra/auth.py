@@ -226,27 +226,38 @@ def derive_servicex_master_key(password):
         backend=default_backend())
     return hkdf.derive(password)
 
-def sign_token(identity, issuer, kid, master_key):
+def _claims(identity, issuer, lifetime=None):
+    '''Standard claims; `exp` only for a positive lifetime (seconds).'''
+    now = int(time.time())
     payload = {'sub': identity,
-               'iat': int(time.time()),
+               'iat': now,
                'jti': uuid.uuid4().hex,
                'iss': issuer
               }
+    if lifetime:
+        payload['exp'] = now + int(lifetime)
+    return payload
+
+def sign_token(identity, issuer, kid, master_key, lifetime=None, scope=None):
+    '''HTCondor IDTOKEN. `lifetime` (seconds) sets `exp`; `scope` (e.g.
+    "condor:/READ condor:/WRITE") limits the authorizations the token grants.
+    Without them the token never expires and carries every authorization
+    of its identity.'''
+    payload = _claims(identity, issuer, lifetime)
+    if scope:
+        payload['scope'] = scope
     encoded = jwt.encode(payload, master_key, headers={'kid': kid}, algorithm='HS256')
     # PyJWT < 2 returns bytes, PyJWT >= 2 returns str
     return encoded.decode() if isinstance(encoded, bytes) else encoded
 
-def sign_servicex_token(identity, issuer, master_key):
-    payload = {'sub': identity,
-               'iat': int(time.time()),
-               'jti': uuid.uuid4().hex,
-               'iss': issuer
-              }
+def sign_servicex_token(identity, issuer, master_key, lifetime=None):
+    payload = _claims(identity, issuer, lifetime)
     encoded = jwt.encode(payload, master_key, algorithm='HS256')
     # PyJWT < 2 returns bytes, PyJWT >= 2 returns str
     return encoded.decode() if isinstance(encoded, bytes) else encoded
 
-async def generate_condor(api, namespace, secret_name, issuer, name, kid):
+async def generate_condor(api, namespace, secret_name, issuer, name, kid,
+                          lifetime=None, scope=None):
     secret = await api.read_namespaced_secret(secret_name, namespace)
     token_value = base64.b64decode(secret.data["token"])
 
@@ -254,9 +265,11 @@ async def generate_condor(api, namespace, secret_name, issuer, name, kid):
     if kid == "POOL":
         password += password
     master_key = derive_master_key(password)
-    return sign_token(name, issuer, kid, master_key)
+    return sign_token(name, issuer, kid, master_key, lifetime=lifetime, scope=scope)
 
-async def generate_xcache(api, namespace, secret_name, xcache_location, xcache_user_name):
+async def generate_xcache(api, namespace, secret_name, xcache_location, xcache_user_name,
+                         lifetime=52*7*86400):
+    '''XCache macaroon valid for `lifetime` seconds (default 52 weeks).'''
     secret = await api.read_namespaced_secret(secret_name, namespace)
     token_value = base64.b64decode(secret.data["token"])
 
@@ -267,15 +280,16 @@ async def generate_xcache(api, namespace, secret_name, xcache_location, xcache_u
     m.add_first_party_caveat("name:%s" % xcache_user_name)
     m.add_first_party_caveat("activity:DOWNLOAD")
     m.add_first_party_caveat("path:/store")
-    dt = datetime.datetime.now()
-    datestring = (dt + datetime.timedelta(52*7, 0)).strftime("%FT%TZ")
+    # The caveat is UTC ("Z"); datetime.now() was local time labelled as UTC.
+    dt = datetime.datetime.now(datetime.timezone.utc)
+    datestring = (dt + datetime.timedelta(seconds=int(lifetime))).strftime("%FT%TZ")
     m.add_first_party_caveat("before:%s" % datestring)
     return m.serialize()
 
-async def generate_servicex(api, namespace, secret_name, issuer, name):
+async def generate_servicex(api, namespace, secret_name, issuer, name, lifetime=None):
     secret = await api.read_namespaced_secret(secret_name, namespace)
     token_value = base64.b64decode(secret.data["token"])
     # let's try the same way it is done for HTCondor
     password = simple_scramble(token_value)
     master_servicex_key = derive_servicex_master_key(password)
-    return sign_servicex_token(name, issuer, master_servicex_key)
+    return sign_servicex_token(name, issuer, master_servicex_key, lifetime=lifetime)

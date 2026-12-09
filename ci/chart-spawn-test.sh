@@ -108,7 +108,67 @@ c.close()
   exit 1
 fi
 
+# Hub-minted tokens (files/hub-extra/secret_creation_hook.py): the running
+# server's secret is labelled, its HTCondor token expires and is scoped
+# (ci/values-chart-ci.yaml: 120 s lifetime), and the hub refreshes it.
+REFRESH_LABEL="coffea-casa.io/refresh-tokens"
+condor_token() {
+  kubectl -n "$NAMESPACE" get secret "$1" -o jsonpath='{.data.condor_token}' | base64 -d
+}
+token_claims() {
+  python3 -c 'import sys,json,base64;p=sys.stdin.read().split(".")[1];p+="="*(-len(p)%4);print(json.dumps(json.loads(base64.urlsafe_b64decode(p))))'
+}
+echo "==> Verifying hub-minted tokens expire and are refreshed"
+SECRET=$(kubectl -n "$NAMESPACE" get secret -l "$REFRESH_LABEL=true" -o jsonpath='{.items[*].metadata.name}')
+if [ -z "$SECRET" ] || [ "$(echo "$SECRET" | wc -w)" -ne 1 ]; then
+  echo "!! expected one user secret labelled $REFRESH_LABEL=true, got '$SECRET'"
+  kubectl -n "$NAMESPACE" get secrets --show-labels || true
+  exit 1
+fi
+TOKEN1=$(condor_token "$SECRET")
+echo "$TOKEN1" | token_claims | python3 -c '
+import sys, json
+c = json.load(sys.stdin)
+print(c)
+assert c["exp"] - c["iat"] == 120, "lifetime"
+assert c["scope"] == "condor:/READ condor:/WRITE", "scope"
+'
+for _ in $(seq 30); do
+  TOKEN2=$(condor_token "$SECRET")
+  [ "$TOKEN2" != "$TOKEN1" ] && break
+  sleep 5
+done
+if [ "$TOKEN2" = "$TOKEN1" ]; then
+  echo "!! condor_token in $SECRET was not refreshed within 150 s"
+  kubectl -n "$NAMESPACE" logs -l component=hub --tail=100 | grep -iE "token|Traceback" || true
+  exit 1
+fi
+echo "refreshed: $(echo "$TOKEN2" | token_claims)"
+
 echo "==> Stopping server"
 curl -fsS -X DELETE "${AUTH[@]}" "$HUB/users/$USER_NAME/server" || true
+
+echo "==> Verifying the stopped server's secret lost its label and tokens"
+for _ in $(seq 24); do
+  kubectl -n "$NAMESPACE" get pod -l component=singleuser-server -o name | grep -q . || break
+  sleep 5
+done
+for _ in $(seq 12); do
+  if kubectl -n "$NAMESPACE" get secret "$SECRET" -o json | python3 -c '
+import sys, json
+s = json.load(sys.stdin)
+labels = s["metadata"].get("labels") or {}
+left = {"condor_token", "xcache_token", ".servicex"} & set(s.get("data") or {})
+sys.exit(1 if "coffea-casa.io/refresh-tokens" in labels or left else 0)
+'; then
+    STOP_OK=1; break
+  fi
+  sleep 5
+done
+if [ -z "${STOP_OK:-}" ]; then
+  echo "!! $SECRET still has the refresh label or hub-minted tokens after stop"
+  kubectl -n "$NAMESPACE" get secret "$SECRET" -o json | python3 -c 'import sys,json;s=json.load(sys.stdin);print(s["metadata"].get("labels"), sorted(s.get("data") or {}))'
+  exit 1
+fi
 
 echo "CHART SPAWN TEST PASSED"

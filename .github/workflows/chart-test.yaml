@@ -119,6 +119,9 @@ jobs:
           echo "::add-mask::$HUB_API_TOKEN"
           echo "HUB_API_TOKEN=$HUB_API_TOKEN" >> "$GITHUB_ENV"
           kubectl create namespace coffea-casa-ci
+          # Signing key for the hub-minted HTCondor token (dummy, CI only)
+          kubectl -n coffea-casa-ci create secret generic condor-token \
+            --from-literal=token="$(openssl rand -hex 16)"
           helm upgrade --install coffea-casa . \
             -f values.yaml \
             -f values-dev.yaml \
