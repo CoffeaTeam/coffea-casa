@@ -111,6 +111,13 @@ def test_dasgoclient_wrapped():
     assert any(n.startswith("CERN-GridCA") for n in os.listdir("/etc/grid-security/certificates"))
 
 
+def test_process_tools_available():
+    # ps, pgrep, pkill, free and top (procps-ng): people and agents use them
+    # from notebook cells to check on background jobs and memory.
+    for tool in ("ps", "pgrep", "pkill", "free", "top"):
+        assert shutil.which(tool), f"{tool} missing from PATH (procps-ng)"
+
+
 def test_git_notebook_tools_available():
     # Used by users' git hooks, e.g. jupytext syncing paired notebooks (#354)
     for tool in ("pre-commit", "jupytext", "nbstripout", "nbdime"):
