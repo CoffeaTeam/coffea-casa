@@ -27,7 +27,21 @@ dependencies:
   - gperftools
   # CMS DAS client (#96); wrapped by prepare-env/dasgoclient.sh
   - dasgoclient
+  # Real-time collaboration: required by jupyter-mcp-server, so that notebook
+  # edits made by an AI agent show up live in the open JupyterLab tab.
+  - jupyter-collaboration>=5
   - pip
   - pip:
       - jq
       - servicex-dashboard
+      # jupyter-mcp-server needs mcp>=2. jupyter-ai 3.2 (latest on conda-forge)
+      # pins jupyter-server-mcp<0.4 -> fastmcp<4 -> mcp<2, so its MCP extension
+      # fails to load once pip upgrades mcp. jupyter-ai 3.3 moved to mcp 2; take
+      # it from PyPI until conda-forge has it, then drop this line.
+      - jupyter-ai>=3.3,<4
+      # MCP endpoint at /user/<name>/mcp of each user's server, for AI agents
+      # (Claude Code, ...) working in notebooks; enabled by its own
+      # jupyter_server_config.d entry. jupyter-mcp-tools exposes JupyterLab
+      # commands to it. Not on conda-forge.
+      - jupyter-mcp-server>=2.2.6,<3
+      - jupyter-mcp-tools>=0.1.8,<0.2

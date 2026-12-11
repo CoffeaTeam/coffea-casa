@@ -324,6 +324,26 @@ JupyterLab then saves ``analysis.py`` alongside ``analysis.ipynb`` every time yo
 
     JupyterLab's own **File → Save and Create Checkpoint** keeps only one checkpoint per notebook, which the next one overwrites. Use Git commits for any version you want to keep.
 
+Using AI Assistants (MCP)
+-------------------------
+Your server exposes a `Model Context Protocol <https://modelcontextprotocol.io>`_ endpoint, provided by `jupyter-mcp-server <https://github.com/datalayer/jupyter-mcp-server>`_. An AI assistant such as Claude Code can use it to list, read and edit your notebooks and run cells in their kernels, and its edits appear live in your open JupyterLab tab.
+
+1. Start your server.
+2. Create a token on the Hub's **Token** page (``https://<hub>/hub/token``). Give it a note and an expiry, and keep it secret: it gives full access to your server.
+3. Connect your assistant to ``https://<hub>/user/<your username>/mcp``, for example with Claude Code:
+
+.. code-block:: bash
+
+    claude mcp add coffea-casa --transport http \
+      "https://<hub>/user/<your username>/mcp" \
+      --header "Authorization: Bearer <your token>"
+
+The endpoint only works while your server is running, and only with your own token. Revoke the token on the **Token** page when you no longer need it.
+
+.. note::
+
+    Real-time collaboration is enabled, so notebooks are saved automatically as you type.
+
 Using XCache
 -------
 .. important::
