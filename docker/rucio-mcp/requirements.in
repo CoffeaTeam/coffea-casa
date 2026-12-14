@@ -1,0 +1,2 @@
+# Top-level pin. Regenerate requirements.txt after changing it (see README.md).
+rucio-mcp==0.14.0

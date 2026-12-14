@@ -19,6 +19,7 @@ on:
     paths:
       - 'charts/**'
       - 'docker/**'
+      - '!docker/rucio-mcp/**'   # not part of the chart; see rucio-mcp-image.yaml
       - '.github/workflows/chart-test.yaml'
     branches:
       - master
@@ -26,6 +27,7 @@ on:
     paths:
       - 'charts/**'
       - 'docker/**'
+      - '!docker/rucio-mcp/**'   # not part of the chart; see rucio-mcp-image.yaml
       - '.github/workflows/chart-test.yaml'
   workflow_dispatch:
 
