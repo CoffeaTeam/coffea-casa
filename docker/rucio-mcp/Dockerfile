@@ -8,15 +8,18 @@
 # - Grid CAs (CERN Grid CA for cms-rucio.cern.ch and the other IGTF CAs):
 #   osg-ca-certs, as in cc-dask-alma9, in /etc/grid-security/certificates.
 #
-# Built, tested and published by .github/workflows/rucio-mcp-image.yaml.
-FROM almalinux:9.7@sha256:2d57aea965da8fbda97736ec5125c1b683ce271438038ea1906b2391e89b77d2
+# Built, scanned (Trivy), tested and published by .github/workflows/rucio-mcp-image.yaml.
+FROM almalinux:9.9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
 
 LABEL org.opencontainers.image.title="rucio-mcp" \
       org.opencontainers.image.description="rucio-mcp with the IGTF grid CAs, for coffea-casa MCP gateways" \
       org.opencontainers.image.source="https://github.com/CoffeaTeam/coffea-casa" \
       org.opencontainers.image.licenses="Apache-2.0"
 
-RUN dnf install -y https://repo.osg-htc.org/osg/24-main/osg-24-main-el9-release-latest.rpm \
+# dnf upgrade: the base image lags the AlmaLinux security updates (OpenSSL,
+# glibc, ...); the workflow builds without cache, so every build gets them.
+RUN dnf upgrade -y --refresh \
+    && dnf install -y https://repo.osg-htc.org/osg/24-main/osg-24-main-el9-release-latest.rpm \
     && dnf install -y --setopt=install_weak_deps=False \
         python3.12 \
         osg-ca-certs \

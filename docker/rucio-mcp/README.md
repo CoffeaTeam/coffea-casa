@@ -16,7 +16,8 @@ Deploy by digest; the workflow's run summary shows it.
 
 ## Contents
 
-- AlmaLinux 9.7 (pinned by digest), Python 3.12 in `/opt/rucio-mcp`
+- AlmaLinux 9.9 (pinned by digest) with the current security updates (`dnf
+  upgrade` at build time), Python 3.12 in `/opt/rucio-mcp`
 - rucio-mcp at the version in `requirements.in`; its dependencies are
   resolved when the image is built, and the image digest pins them
 - the IGTF grid CAs from OSG's `osg-ca-certs` (as in `cc-dask-alma9`), with
@@ -42,6 +43,9 @@ The entrypoint is `rucio-mcp`; pass the `serve` arguments, for example
 docker build --platform linux/amd64 -t rucio-mcp:test docker/rucio-mcp
 docker/rucio-mcp/test-image.sh rucio-mcp:test
 ```
+
+CI also scans the image with Trivy and fails on HIGH or CRITICAL
+vulnerabilities that have a fix; rebuild to pick up new fixes.
 
 `test-image.sh` checks TLS to CMS Rucio with the image's CAs, starts the
 server as it runs in a cluster (read-only root filesystem, no capabilities),

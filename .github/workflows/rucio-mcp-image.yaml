@@ -1,4 +1,4 @@
-# rucio-mcp image (docker/rucio-mcp): build and test on every PR that touches
+# rucio-mcp image (docker/rucio-mcp): build, scan and test on every PR that touches
 # it; on master, also publish to the OSG Harbor and the GHCR mirror, like the
 # other coffea-casa images.
 #
@@ -68,11 +68,20 @@ jobs:
           load: true
           platforms: linux/amd64
           tags: ${{ steps.tags.outputs.local }}
-          cache-from: type=gha,scope=rucio-mcp
+          # Fresh every time, so the dnf upgrade layer is never a stale cache
+          # hit; the push step below reuses exactly these tested layers.
+          no-cache: true
           cache-to: type=gha,mode=max,scope=rucio-mcp
 
       - name: Smoke test
         run: docker/rucio-mcp/test-image.sh "${{ steps.tags.outputs.local }}"
+
+      - name: Vulnerability scan (fixable HIGH/CRITICAL fail the build)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.1 image --exit-code 1 --ignore-unfixed \
+            --scanners vuln --severity HIGH,CRITICAL \
+            "${{ steps.tags.outputs.local }}"
 
       - name: Login to Harbor Hub
         if: steps.tags.outputs.push == 'true'
