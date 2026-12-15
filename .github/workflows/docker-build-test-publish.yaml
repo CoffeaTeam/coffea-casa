@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - docker/**
+      - '!docker/rucio-mcp/**'   # own workflow: rucio-mcp-image.yaml
       # what the image jobs run, so changes to it are tested too
       - ci/spawn-test.sh
       - ci/values-ci.yaml
@@ -27,6 +28,7 @@ on:
   push:
     paths:
       - docker/**
+      - '!docker/rucio-mcp/**'   # own workflow: rucio-mcp-image.yaml
       # what the image jobs run, so changes to it are tested too
       - ci/spawn-test.sh
       - ci/values-ci.yaml

@@ -1,0 +1,3 @@
+# The rucio-mcp version in the image. The pip install resolves its
+# dependencies at build time; the published digest pins the result.
+rucio-mcp==0.14.0

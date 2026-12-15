@@ -23,6 +23,7 @@ This repository holds several independently built components:
 | --- | --- | --- |
 | `coffea_casa/` | Python package `coffea-casa` (PyPI): Dask cluster wrappers (`CoffeaCasaCluster`), jobqueue config, plugins | `pypi-ci.yml` |
 | `docker/` | AlmaLinux 9 images (`cc-dask-alma9`, `cc-analysis-alma9`, `histserv`) | `docker-build-test-publish.yaml` |
+| `docker/rucio-mcp/` | `rucio-mcp` image: [rucio-mcp](https://github.com/kratsg/rucio-mcp) for a facility's MCP gateway | `rucio-mcp-image.yaml` |
 | `charts/coffea-casa/` | Helm chart wrapping the z2jh `jupyterhub` chart | `chart-test.yaml` |
 | `ci/` | values overlays, structure tests and spawn-test scripts used by CI | – |
 | `tests/` | package unit tests, in-image smoke tests, bats tests | see below |
