@@ -3,9 +3,8 @@
 # and conda-forge, so the facility deployment runs this prebuilt image: nothing
 # is installed when the pod starts.
 #
-# - Python packages: requirements.txt, every package pinned with its sha256
-#   (pip --require-hashes). Change the version in requirements.in and
-#   regenerate requirements.txt as described in README.md.
+# - Python packages: rucio-mcp at the version in requirements.in; pip resolves
+#   its dependencies at build time. Deploy by digest: that pins the result.
 # - Grid CAs (CERN Grid CA for cms-rucio.cern.ch and the other IGTF CAs):
 #   osg-ca-certs, as in cc-dask-alma9, in /etc/grid-security/certificates.
 #
@@ -24,11 +23,10 @@ RUN dnf install -y https://repo.osg-htc.org/osg/24-main/osg-24-main-el9-release-
     && dnf clean all \
     && rm -rf /var/cache/dnf
 
-COPY requirements.txt /tmp/requirements.txt
+COPY requirements.in /tmp/requirements.in
 RUN python3.12 -m venv /opt/rucio-mcp \
-    && /opt/rucio-mcp/bin/pip install --no-cache-dir --no-deps --require-hashes \
-        -r /tmp/requirements.txt \
-    && rm /tmp/requirements.txt \
+    && /opt/rucio-mcp/bin/pip install --no-cache-dir -r /tmp/requirements.in \
+    && rm /tmp/requirements.in \
     && find /opt/rucio-mcp -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 # X509_CERT_DIR is the one CA setting both need: rucio-mcp's OIDC login calls

@@ -17,8 +17,8 @@ Deploy by digest; the workflow's run summary shows it.
 ## Contents
 
 - AlmaLinux 9.7 (pinned by digest), Python 3.12 in `/opt/rucio-mcp`
-- the Python packages in `requirements.txt`, each pinned with its sha256
-  (`pip install --require-hashes`)
+- rucio-mcp at the version in `requirements.in`; its dependencies are
+  resolved when the image is built, and the image digest pins them
 - the IGTF grid CAs from OSG's `osg-ca-certs` (as in `cc-dask-alma9`), with
   `X509_CERT_DIR=/etc/grid-security/certificates`. Both rucio-mcp and the
   Rucio client use it; the CERN Grid CA is needed for `cms-rucio.cern.ch`.
@@ -31,19 +31,10 @@ The entrypoint is `rucio-mcp`; pass the `serve` arguments, for example
 
 ## Updating rucio-mcp
 
-1. Change the pin in `requirements.in`.
-2. Regenerate `requirements.txt` with the image's Python:
-
-   ```sh
-   docker run --rm --platform linux/amd64 -v "$PWD/docker/rucio-mcp:/w" -w /w almalinux:9.7 sh -c '
-     dnf -q install -y python3.12 python3.12-pip &&
-     python3.12 -m pip -q install pip-tools==7.5.2 &&
-     python3.12 -m piptools compile -q --generate-hashes --allow-unsafe --strip-extras \
-       -o requirements.txt requirements.in'
-   ```
-
-3. Check which tools the new version serves with `--read-only`; a facility
+1. Change the pin in `requirements.in`; the image tags follow it.
+2. Check which tools the new version serves with `--read-only`; a facility
    gateway may list them (opendataaf-dev does).
+3. Deploy the new digest from the workflow's run summary.
 
 ## Testing
 
