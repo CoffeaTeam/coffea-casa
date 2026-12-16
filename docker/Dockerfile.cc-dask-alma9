@@ -112,6 +112,7 @@ RUN yum install -y https://repo.osg-htc.org/osg/24-main/osg-24-main-el9-release-
     tzdata \
     unzip \
     gdb \
+    procps-ng \
     && yum clean all && rm -rf /var/cache/yum
 
 ENV TINI_VERSION v0.19.0
