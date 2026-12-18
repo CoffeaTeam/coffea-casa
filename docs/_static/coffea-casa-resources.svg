@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" width="1600" height="720" font-family="Helvetica, Arial, sans-serif">
+  <!-- Source of coffea-casa-resources.png. Re-render with
+       tools/render-docs-figures.sh after editing. -->
+  <defs>
+    <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c25a00"/>
+    </marker>
+    <style>
+      .h  { font-size: 26px; font-weight: bold; }
+      .t  { font-size: 20px; font-weight: bold; fill: #1a1a1a; }
+      .v  { font-size: 30px; font-weight: bold; }
+      .s  { font-size: 17px; fill: #333; }
+      .xs { font-size: 14px; fill: #555; }
+    </style>
+  </defs>
+  <rect width="1600" height="720" fill="#ffffff"/>
+
+  <!-- ===== Left: your server ===== -->
+  <rect x="30" y="30" width="640" height="660" rx="16" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2.5"/>
+  <text x="60" y="76" class="h" style="fill:#1b5e20">Your server</text>
+  <text x="60" y="104" class="s">one Kubernetes pod per user, started at login</text>
+
+  <g>
+    <rect x="60" y="130" width="280" height="120" rx="10" fill="#fff" stroke="#2e7d32" stroke-width="1.5"/>
+    <text x="80" y="164" class="xs">CPU</text>
+    <text x="80" y="204" class="v" style="fill:#1b5e20">2 – 4 cores</text>
+    <text x="80" y="232" class="xs">2 guaranteed, bursts up to 4</text>
+
+    <rect x="360" y="130" width="280" height="120" rx="10" fill="#fff" stroke="#2e7d32" stroke-width="1.5"/>
+    <text x="380" y="164" class="xs">Memory</text>
+    <text x="380" y="204" class="v" style="fill:#1b5e20">5 – 8 GB</text>
+    <text x="380" y="232" class="xs">5 GB guaranteed, limit 8 GB</text>
+
+    <rect x="60" y="270" width="280" height="120" rx="10" fill="#fff" stroke="#2e7d32" stroke-width="1.5"/>
+    <text x="80" y="304" class="xs">Home directory</text>
+    <text x="80" y="344" class="v" style="fill:#1b5e20">30 GiB</text>
+    <text x="80" y="372" class="xs">persistent between sessions</text>
+
+    <rect x="360" y="270" width="280" height="120" rx="10" fill="#fff" stroke="#2e7d32" stroke-width="1.5"/>
+    <text x="380" y="304" class="xs">GPU</text>
+    <text x="380" y="344" class="v" style="fill:#1b5e20">1 GPU</text>
+    <text x="380" y="372" class="xs">with the GPU image profile</text>
+  </g>
+
+  <text x="60" y="436" class="t">Runs</text>
+  <text x="60" y="466" class="s">• JupyterLab, VS Code and your Python kernel</text>
+  <text x="60" y="494" class="s">• the Dask scheduler of your cluster</text>
+  <text x="60" y="532" class="t">Data and software access</text>
+  <text x="60" y="562" class="s">• CVMFS and /store/user (CMS) mounted · shared XCache</text>
+  <text x="60" y="600" class="t">Software</text>
+  <text x="60" y="630" class="s">• pick an image at login: coffea releases, with or</text>
+  <text x="74" y="656" class="s">without ML libraries, Combine, coffea 0.7</text>
+
+  <!-- ===== Arrow ===== -->
+  <path d="M680,360 L768,360" stroke="#c25a00" stroke-width="4" fill="none" marker-end="url(#arrO)"/>
+  <text x="724" y="340" text-anchor="middle" class="xs" style="fill:#c25a00">Dask</text>
+  <text x="724" y="390" text-anchor="middle" class="xs" style="fill:#c25a00">adapts</text>
+
+  <!-- ===== Right: your workers ===== -->
+  <rect x="780" y="30" width="790" height="660" rx="16" fill="#fff6ec" stroke="#c25a00" stroke-width="2.5"/>
+  <text x="810" y="76" class="h" style="fill:#a34700">Your Dask workers</text>
+  <text x="810" y="104" class="s">HTCondor jobs on the Nebraska Tier-2, shared with other users by fair share</text>
+
+  <rect x="810" y="130" width="230" height="120" rx="10" fill="#fff" stroke="#c25a00" stroke-width="1.5"/>
+  <text x="830" y="164" class="xs">Each worker</text>
+  <text x="830" y="204" class="v" style="fill:#a34700">1 core</text>
+  <text x="830" y="232" class="xs">one Dask process</text>
+
+  <rect x="1060" y="130" width="230" height="120" rx="10" fill="#fff" stroke="#c25a00" stroke-width="1.5"/>
+  <text x="1080" y="164" class="xs">Memory per worker</text>
+  <text x="1080" y="204" class="v" style="fill:#a34700">3 GiB</text>
+  <text x="1080" y="232" class="xs">2 GiB scratch disk</text>
+
+  <rect x="1310" y="130" width="230" height="120" rx="10" fill="#fff" stroke="#c25a00" stroke-width="1.5"/>
+  <text x="1330" y="164" class="xs">Workers (sidebar default)</text>
+  <text x="1330" y="204" class="v" style="fill:#a34700">1 – 50</text>
+  <text x="1330" y="232" class="xs">adaptive</text>
+
+  <!-- worker grid: 50 slots, 10 x 5; first 18 busy -->
+  <g id="grid">
+    <rect x="810"  y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="884"  y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="958"  y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1032" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1106" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1180" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1254" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1328" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1402" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1476" y="280" width="62" height="46" rx="6" fill="#ef8a2e"/>
+    <rect x="810"  y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="884"  y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="958"  y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1032" y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1106" y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1180" y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1254" y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1328" y="336" width="62" height="46" rx="6" fill="#ef8a2e"/><rect x="1402" y="336" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1476" y="336" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <rect x="810"  y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="884"  y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="958"  y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1032" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1106" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1180" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1254" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1328" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1402" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1476" y="392" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <rect x="810"  y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="884"  y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="958"  y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1032" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1106" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1180" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1254" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1328" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1402" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1476" y="448" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <rect x="810"  y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="884"  y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="958"  y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1032" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1106" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1180" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1254" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1328" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1402" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/><rect x="1476" y="504" width="62" height="46" rx="6" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/>
+  </g>
+  <rect x="810" y="572" width="22" height="18" rx="4" fill="#ef8a2e"/>
+  <text x="842" y="587" class="xs">running worker</text>
+  <rect x="980" y="572" width="22" height="18" rx="4" fill="#fff" stroke="#e0b48a" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1012" y="587" class="xs">added when there is more work</text>
+
+  <text x="810" y="630" class="s">• New workers start within a few minutes when HTCondor slots are free.</text>
+  <text x="810" y="656" class="s">• After about a minute without work the cluster shrinks back to one worker.</text>
+</svg>

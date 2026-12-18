@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="Helvetica, Arial, sans-serif">
+  <!-- Source of coffea-casa-architecture.png. Re-render with
+       tools/render-docs-figures.sh after editing. -->
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1f5fa8"/>
+    </marker>
+    <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c25a00"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <style>
+      .t  { font-size: 20px; font-weight: bold; fill: #1a1a1a; }
+      .s  { font-size: 15px; fill: #333; }
+      .xs { font-size: 13px; fill: #555; }
+      .lbl{ font-size: 14px; fill: #333; }
+      .frame { fill: none; stroke: #777; stroke-width: 2; stroke-dasharray: 8 6; }
+      .ftitle { font-size: 17px; font-weight: bold; fill: #555; }
+    </style>
+  </defs>
+  <rect width="1600" height="1000" fill="#ffffff"/>
+
+  <!-- ===== Outside: identity provider, user ===== -->
+  <rect x="40" y="24" width="290" height="76" rx="10" fill="#f3e8fb" stroke="#7b3fa0" stroke-width="2"/>
+  <text x="185" y="50" text-anchor="middle" class="t">Identity provider</text>
+  <text x="185" y="72" text-anchor="middle" class="xs">CMS IAM (coffea.casa)</text>
+  <text x="185" y="90" text-anchor="middle" class="xs">CILogon (coffea-opendata.casa)</text>
+
+  <rect x="360" y="24" width="270" height="76" rx="10" fill="#f5f5f5" stroke="#444" stroke-width="2"/>
+  <text x="495" y="56" text-anchor="middle" class="t">Web browser</text>
+  <text x="495" y="82" text-anchor="middle" class="xs">JupyterLab · VS Code · Dask dashboard</text>
+
+  <rect x="660" y="24" width="180" height="76" rx="10" fill="#f5f5f5" stroke="#444" stroke-width="2"/>
+  <text x="750" y="56" text-anchor="middle" class="t">SSH client</text>
+  <text x="750" y="82" text-anchor="middle" class="xs">terminal, IDE remote</text>
+
+  <rect x="870" y="24" width="210" height="76" rx="10" fill="#f5f5f5" stroke="#444" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="975" y="56" text-anchor="middle" class="t">AI assistant</text>
+  <text x="975" y="82" text-anchor="middle" class="xs">MCP client, e.g. Claude Code</text>
+
+  <!-- ===== Kubernetes cluster ===== -->
+  <rect x="20" y="140" width="1090" height="630" rx="14" class="frame"/>
+  <text x="300" y="755" class="ftitle">Kubernetes cluster · coffea-casa Helm chart (Zero to JupyterHub)</text>
+
+  <!-- JupyterHub -->
+  <rect x="40" y="165" width="520" height="100" rx="10" fill="#fdecea" stroke="#b71c1c" stroke-width="2"/>
+  <text x="300" y="195" text-anchor="middle" class="t">JupyterHub (shared)</text>
+  <text x="300" y="222" text-anchor="middle" class="s">login · software image · one pod per user</text>
+  <text x="300" y="246" text-anchor="middle" class="s">issues HTCondor and XCache tokens, renewed hourly</text>
+
+  <!-- SSH gateway -->
+  <rect x="590" y="165" width="250" height="100" rx="10" fill="#fdecea" stroke="#b71c1c" stroke-width="2"/>
+  <text x="715" y="198" text-anchor="middle" class="t">SSH gateway</text>
+  <text x="715" y="222" text-anchor="middle" class="xs">ContainerSSH</text>
+  <text x="715" y="244" text-anchor="middle" class="xs">into your running server</text>
+
+  <rect x="870" y="165" width="210" height="100" rx="10" fill="#f3e8fb" stroke="#7b3fa0" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="975" y="194" text-anchor="middle" class="t">MCP gateway</text>
+  <text x="975" y="214" text-anchor="middle" class="xs" style="font-weight:bold;fill:#7b3fa0">pilot</text>
+  <text x="975" y="234" text-anchor="middle" class="xs">notebooks, HTCondor jobs,</text>
+  <text x="975" y="252" text-anchor="middle" class="xs">Rucio, with your identity</text>
+
+  <!-- Per-user pod (stacked look) -->
+  <rect x="56" y="316" width="720" height="260" rx="12" fill="#e3f1e4" stroke="#2e7d32" stroke-width="1.5" opacity="0.6"/>
+  <rect x="48" y="308" width="720" height="260" rx="12" fill="#e3f1e4" stroke="#2e7d32" stroke-width="1.5" opacity="0.8"/>
+  <rect x="40" y="300" width="720" height="260" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2.5"/>
+  <text x="60" y="330" class="t" style="fill:#1b5e20">Your server: per-user pod</text>
+  <text x="740" y="330" text-anchor="end" class="xs">2–4 CPU · 5–8 GB RAM · optional GPU</text>
+
+  <rect x="60" y="348" width="240" height="70" rx="8" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="180" y="378" text-anchor="middle" class="s" style="font-weight:bold">JupyterLab · VS Code</text>
+  <text x="180" y="402" text-anchor="middle" class="xs">terminal, git, extensions</text>
+
+  <rect x="60" y="432" width="240" height="110" rx="8" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="180" y="462" text-anchor="middle" class="s" style="font-weight:bold">Python kernel</text>
+  <text x="180" y="486" text-anchor="middle" class="xs">coffea · awkward · uproot</text>
+  <text x="180" y="506" text-anchor="middle" class="xs">dask-awkward · hist · ML libraries</text>
+  <text x="180" y="526" text-anchor="middle" class="xs">(AlmaLinux 9 image)</text>
+
+  <rect x="320" y="348" width="190" height="194" rx="8" fill="#ffffff" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="415" y="378" text-anchor="middle" class="s" style="font-weight:bold">Storage</text>
+  <text x="415" y="408" text-anchor="middle" class="xs">home: 30 GiB, persistent</text>
+  <text x="415" y="434" text-anchor="middle" class="xs">CVMFS (software)</text>
+  <text x="415" y="460" text-anchor="middle" class="xs">/store/user (CMS)</text>
+  <text x="415" y="486" text-anchor="middle" class="xs">S3 bucket (Triton</text>
+  <text x="415" y="504" text-anchor="middle" class="xs">models)</text>
+
+  <rect x="530" y="348" width="210" height="100" rx="8" fill="#ffffff" stroke="#1f5fa8" stroke-width="2"/>
+  <text x="635" y="378" text-anchor="middle" class="s" style="font-weight:bold;fill:#1f5fa8">Dask scheduler</text>
+  <text x="635" y="402" text-anchor="middle" class="xs">CoffeaCasaCluster</text>
+  <text x="635" y="422" text-anchor="middle" class="xs">adaptive, from the</text>
+  <text x="635" y="438" text-anchor="middle" class="xs">Dask sidebar</text>
+
+  <rect x="530" y="462" width="210" height="80" rx="8" fill="#ffffff" stroke="#7b3fa0" stroke-width="1.5"/>
+  <text x="635" y="490" text-anchor="middle" class="s" style="font-weight:bold;fill:#7b3fa0">Credentials</text>
+  <text x="635" y="512" text-anchor="middle" class="xs">HTCondor token (24 h)</text>
+  <text x="635" y="530" text-anchor="middle" class="xs">XCache · ServiceX tokens</text>
+
+  <!-- Traefik -->
+  <rect x="820" y="350" width="260" height="96" rx="10" fill="#e8f0fb" stroke="#1f5fa8" stroke-width="2"/>
+  <text x="950" y="382" text-anchor="middle" class="t">Traefik</text>
+  <text x="950" y="408" text-anchor="middle" class="xs">Dask TLS on port 8786,</text>
+  <text x="950" y="426" text-anchor="middle" class="xs">routed to each user's pod</text>
+
+  <!-- Shared services row -->
+  <rect x="40" y="625" width="250" height="100" rx="10" fill="#fff8e1" stroke="#a07800" stroke-width="2"/>
+  <text x="165" y="657" text-anchor="middle" class="t">ServiceX</text>
+  <text x="165" y="683" text-anchor="middle" class="xs">columns delivered on demand</text>
+  <text x="165" y="703" text-anchor="middle" class="xs">(coffea.casa)</text>
+
+  <rect x="310" y="625" width="250" height="100" rx="10" fill="#fff8e1" stroke="#a07800" stroke-width="2"/>
+  <text x="435" y="657" text-anchor="middle" class="t">Triton</text>
+  <text x="435" y="683" text-anchor="middle" class="xs">GPU inference server</text>
+  <text x="435" y="703" text-anchor="middle" class="xs">for ML models</text>
+
+  <rect x="580" y="625" width="230" height="100" rx="10" fill="#f5f5f5" stroke="#777" stroke-width="2"/>
+  <text x="695" y="657" text-anchor="middle" class="t">Monitoring</text>
+  <text x="695" y="683" text-anchor="middle" class="xs">Prometheus · Grafana</text>
+  <text x="695" y="703" text-anchor="middle" class="xs">usage reports</text>
+
+  <rect x="830" y="625" width="250" height="100" rx="10" fill="#e6f4f1" stroke="#00796b" stroke-width="2"/>
+  <text x="955" y="657" text-anchor="middle" class="t" style="fill:#00695c">XCache (shared)</text>
+  <text x="955" y="683" text-anchor="middle" class="xs">caches remote files close</text>
+  <text x="955" y="703" text-anchor="middle" class="xs">to the analysis</text>
+
+  <!-- ===== HTCondor pool ===== -->
+  <rect x="1150" y="140" width="430" height="630" rx="14" class="frame"/>
+  <text x="1170" y="755" class="ftitle">HTCondor pool · Nebraska Tier-2</text>
+
+  <rect x="1180" y="165" width="370" height="90" rx="10" fill="#fff0e0" stroke="#c25a00" stroke-width="2"/>
+  <text x="1365" y="200" text-anchor="middle" class="t">HTCondor scheduler</text>
+  <text x="1365" y="228" text-anchor="middle" class="xs">fair share between users</text>
+
+  <g>
+    <rect x="1196" y="306" width="354" height="74" rx="8" fill="#fff0e0" stroke="#c25a00" stroke-width="1.5" opacity="0.7"/>
+    <rect x="1180" y="296" width="354" height="74" rx="8" fill="#fff6ec" stroke="#c25a00" stroke-width="2"/>
+    <text x="1357" y="326" text-anchor="middle" class="s" style="font-weight:bold;fill:#1f5fa8">Dask worker</text>
+    <text x="1357" y="350" text-anchor="middle" class="xs">HTCondor job in a container · 1 core · 3 GiB</text>
+  </g>
+  <g>
+    <rect x="1196" y="410" width="354" height="74" rx="8" fill="#fff0e0" stroke="#c25a00" stroke-width="1.5" opacity="0.7"/>
+    <rect x="1180" y="400" width="354" height="74" rx="8" fill="#fff6ec" stroke="#c25a00" stroke-width="2"/>
+    <text x="1357" y="430" text-anchor="middle" class="s" style="font-weight:bold;fill:#1f5fa8">Dask worker</text>
+    <text x="1357" y="454" text-anchor="middle" class="xs">HTCondor job in a container · 1 core · 3 GiB</text>
+  </g>
+  <text x="1365" y="512" text-anchor="middle" style="font-size:26px;fill:#777">⋮</text>
+  <g>
+    <rect x="1196" y="540" width="354" height="74" rx="8" fill="#fff0e0" stroke="#c25a00" stroke-width="1.5" opacity="0.7"/>
+    <rect x="1180" y="530" width="354" height="74" rx="8" fill="#fff6ec" stroke="#c25a00" stroke-width="2"/>
+    <text x="1357" y="560" text-anchor="middle" class="s" style="font-weight:bold;fill:#1f5fa8">Dask worker</text>
+    <text x="1357" y="584" text-anchor="middle" class="xs">HTCondor job in a container · 1 core · 3 GiB</text>
+  </g>
+  <text x="1365" y="660" text-anchor="middle" class="lbl">Scales with the workload:</text>
+  <text x="1365" y="682" text-anchor="middle" class="lbl">workers are added while there is work</text>
+  <text x="1365" y="704" text-anchor="middle" class="lbl">and released when they go idle</text>
+
+  <!-- ===== Data ===== -->
+  <path d="M760,930 C700,930 690,870 745,862 C745,822 815,812 835,842 C860,805 945,812 950,852 C1010,846 1020,915 965,930 Z" fill="#f7fbfa" stroke="#00796b" stroke-width="2"/>
+  <text x="855" y="880" text-anchor="middle" class="t" style="fill:#00695c">CMS and open data</text>
+  <text x="855" y="905" text-anchor="middle" class="xs">AAA XRootD federation · EOS</text>
+
+  <!-- ===== Arrows ===== -->
+  <!-- IdP -> hub -->
+  <path d="M185,100 L185,163" stroke="#7b3fa0" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+  <text x="195" y="124" class="lbl" style="fill:#7b3fa0">log in</text>
+  <!-- browser -> hub -->
+  <path d="M495,100 L495,163" stroke="#b71c1c" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+  <text x="505" y="124" class="lbl" style="fill:#b71c1c">HTTPS</text>
+  <!-- ssh client -> ssh gateway -->
+  <path d="M750,100 L750,163" stroke="#b71c1c" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+  <text x="760" y="124" class="lbl" style="fill:#b71c1c">SSH</text>
+  <path d="M975,100 L975,163" stroke="#7b3fa0" stroke-width="2.2" stroke-dasharray="6 4" fill="none" marker-end="url(#arr)"/>
+  <text x="985" y="124" class="lbl" style="fill:#7b3fa0">MCP</text>
+  <!-- hub -> pod -->
+  <path d="M200,265 L200,298" stroke="#b71c1c" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+  <text x="210" y="288" class="lbl" style="fill:#b71c1c">starts, gives tokens</text>
+  <!-- ssh gateway -> pod -->
+  <path d="M680,265 L660,298" stroke="#b71c1c" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+
+  <!-- scheduler -> condor schedd: submit -->
+  <path d="M740,365 L790,365 L790,300 L1125,300 L1125,210 L1178,210" stroke="#c25a00" stroke-width="2.4" fill="none" marker-end="url(#arrO)"/>
+  <text x="1108" y="291" text-anchor="end" class="lbl" style="fill:#c25a00">submits worker jobs (HTCondor token)</text>
+  <path d="M890,265 L766,318" stroke="#7b3fa0" stroke-width="2.2" stroke-dasharray="6 4" fill="none" marker-end="url(#arr)"/>
+  <!-- schedd -> workers -->
+  <path d="M1365,255 L1365,294" stroke="#c25a00" stroke-width="2.2" fill="none" marker-end="url(#arrO)"/>
+
+  <!-- workers -> traefik -> scheduler -->
+  <path d="M1178,437 L1125,437 L1125,410 L1082,410" stroke="#1f5fa8" stroke-width="2.4" fill="none" marker-end="url(#arrB)"/>
+  <path d="M818,400 L742,400" stroke="#1f5fa8" stroke-width="2.4" fill="none" marker-end="url(#arrB)"/>
+  <text x="950" y="470" text-anchor="middle" class="lbl" style="fill:#1f5fa8">workers connect back to</text>
+  <text x="950" y="490" text-anchor="middle" class="lbl" style="fill:#1f5fa8">your scheduler (TLS)</text>
+
+  <!-- kernel -> ServiceX, Triton -->
+  <path d="M150,542 L150,623" stroke="#a07800" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+  <path d="M260,542 L400,623" stroke="#a07800" stroke-width="2.2" fill="none" marker-end="url(#arr)"/>
+
+  <!-- pod -> XCache -->
+  <path d="M760,520 L800,520 L800,600 L900,600 L900,623" stroke="#2e7d32" stroke-width="2.4" fill="none" marker-end="url(#arrG)"/>
+  <!-- workers -> XCache -->
+  <path d="M1357,604 L1357,640 L1125,640 L1125,675 L1082,675" stroke="#2e7d32" stroke-width="2.4" fill="none" marker-end="url(#arrG)"/>
+  <text x="1200" y="632" class="lbl" style="fill:#2e7d32">read data</text>
+  <!-- XCache -> data -->
+  <path d="M930,725 L895,815" stroke="#00796b" stroke-width="2.4" fill="none" marker-end="url(#arrG)"/>
+  <text x="925" y="785" class="lbl" style="fill:#00695c">XRootD, with your token</text>
+  <!-- ServiceX -> data -->
+  <path d="M165,725 L165,880 L688,880" stroke="#a07800" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#arr)"/>
+  <text x="180" y="868" class="lbl" style="fill:#7a5c00">ServiceX reads the input files</text>
+</svg>
