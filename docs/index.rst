@@ -11,18 +11,23 @@ Welcome to the Coffea-Casa Project!
 
 Coffea-casa Analysis Facility (AF) services, based on *Dask* and *Jupyter Notebook* technologies, aim to dramatically lower time for analysis and provide an easily-scalable and user-friendly computational environment that will simplify, facilitate, and accelerate the delivery of HEP results.
 
-.. image:: _static/coffea-casa-draft.png
-   :alt: Prototype of Coffea-casa Analysis Facility
+.. image:: _static/coffea-casa-architecture.png
+   :target: _static/coffea-casa-architecture.png
+   :alt: Coffea-casa architecture: JupyterHub starts a per-user pod with JupyterLab and a Dask scheduler on Kubernetes; Dask workers run as HTCondor jobs on the Nebraska Tier-2 and read data through a shared XCache; SSH and MCP (pilot) gateways give access from a terminal or an AI assistant
    :width: 100%
    :align: center
 
-The facility is built on top of a Kubernetes cluster and integrates with dedicated resources, with resources allocated via fair share through the local HTCondor system and Nebraska Tier-2.
+The facility runs on a Kubernetes cluster, deployed with the coffea-casa Helm chart. After you log in (CMS IAM for coffea.casa, CILogon for coffea-opendata.casa), JupyterHub starts your own server: a pod with JupyterLab, VS Code and the Dask scheduler of your cluster. The hub also gives the server short-lived tokens for HTCondor and data access and renews them while it runs.
 
+Dask workers run as HTCondor jobs on the Nebraska Tier-2, shared with other users by fair share. They connect back to your scheduler through Traefik and read data through the shared XCache. ServiceX and a Triton inference server are available as shared services. As a pilot, an MCP gateway lets AI assistants (MCP clients such as Claude Code) work with your notebooks, HTCondor jobs and Rucio under your own identity.
 
 .. image:: _static/coffea-casa-resources.png
-   :alt: Resources allocated for each user at Coffea-casa Analysis Facility
+   :target: _static/coffea-casa-resources.png
+   :alt: Resources for each user: a server with 2 to 4 CPU cores, 5 to 8 GB of memory, a 30 GiB home and an optional GPU, and an adaptive Dask cluster of 1 to 50 HTCondor workers with 1 core and 3 GiB each
    :width: 100%
    :align: center
+
+The numbers are the defaults at coffea.casa; image profiles and the Dask sidebar settings can change them.
 
 .. note::
 
